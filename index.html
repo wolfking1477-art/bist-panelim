@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kendi BİST Ajanım</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #121212; color: #ffffff; margin: 0; padding: 20px; }
+        .container { max-width: 900px; margin: auto; }
+        .header { text-align: center; margin-bottom: 30px; border-bottom: 1px solid #333; padding-bottom: 10px; }
+        .card-grid { display: flex; flex-wrap: wrap; gap: 15px; justify-content: center; }
+        .card { background-color: #1e1e1e; padding: 20px; border-radius: 8px; border: 1px solid #333; text-align: center; width: 180px; box-shadow: 0 4px 8px rgba(0,0,0,0.4); }
+        .price { font-size: 24px; font-weight: bold; color: #4caf50; margin-top: 10px; }
+        .stock-name { font-size: 16px; margin: 0; color: #e0e0e0; font-weight: normal; }
+        .loading { color: #888; text-align: center; width: 100%; font-size: 18px; margin-top: 40px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h2>🚀 7/24 Google Destekli BİST Panelim</h2>
+            <p>Kendi API'm üzerinden %100 Yasal ve Sınırsız Veri</p>
+        </div>
+        
+        <div class="card-grid" id="stock-container">
+            <p class="loading" id="loading-text">Google üzerinden canlı veriler çekiliyor...</p>
+        </div>
+    </div>
+
+    <script>
+        async function fetchGoogleSheetsData() {
+            // ADIM 2'DE KOPYALADIĞIN CSV LİNKİNİ AŞAĞIDAKİ TIRNAKLARIN İÇİNE YAPŞTIR:
+            const csvUrl = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSNd4sRD2-tuKqGwnZPj0xXNIiYyOa33s8T_u1bjW0PeXtUODM0LlLsDdwQODeVFeUCGnzMPWe-oS27/pub?gid=0&single=true&output=csv"; 
+            
+            const container = document.getElementById('stock-container');
+            const loadingText = document.getElementById('loading-text');
+
+            try {
+                const response = await fetch(csvUrl);
+                const data = await response.text();
+                
+                // CSV verisini satırlara bölüyoruz
+                const rows = data.split('\n');
+                let htmlContent = '';
+
+                // İlk satır başlıklar (Hisse, Fiyat) olduğu için i=1'den başlıyoruz
+                for (let i = 1; i < rows.length; i++) {
+                    const columns = rows[i].split(','); // Hücreleri ayır
+                    if (columns.length >= 2) {
+                        const name = columns[0].trim();
+                        // Google ondalıkları nokta veya virgülle verebilir, temizliyoruz
+                        const rawPrice = parseFloat(columns[1].replace(',', '.').replace(/[^0-9.]/g, '')); 
+                        
+                        if (!isNaN(rawPrice)) {
+                            const formattedPrice = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(rawPrice);
+                            
+                            htmlContent += `
+                                <div class="card">
+                                    <h3 class="stock-name">${name}</h3>
+                                    <div class="price">${formattedPrice}</div>
+                                </div>
+                            `;
+                        }
+                    }
+                }
+                
+                loadingText.style.display = 'none';
+                container.innerHTML = htmlContent;
+
+            } catch (error) {
+                loadingText.innerHTML = '<span style="color:#ff4444;">Veriler çekilirken hata oluştu. Linki doğru yapıştırdığına emin ol kankam!</span>';
+                console.error(error);
+            }
+        }
+
+        fetchGoogleSheetsData();
+    </script>
+</body>
+</html>
